@@ -508,6 +508,7 @@ pub fn run_command(command: &rt_core::Command) -> bool {
             add(src, subdir.as_deref().unwrap_or_default())
         }
         rt_core::Command::PackClean => clean(),
+        rt_core::Command::Pack => open_menu(),
         rt_core::Command::PackRestore => restore(),
         rt_core::Command::PackHealth { name } => health(name.as_deref()),
         rt_core::Command::PackLoad { name, keys } => {
@@ -968,6 +969,32 @@ fn repos_for(name: Option<&str>) -> Vec<(String, Vec<PluginSpec>)> {
         .collect()
 }
 
+/// `:pack`: the updates menu with what the last check found; fetches nothing.
+fn open_menu() {
+    let Some((_, data_dir)) = paths() else { return };
+    let rows: Vec<crate::pack_ui::Known> = repositories()
+        .into_iter()
+        .filter(|(_, members)| repo_folder(&members[0], &data_dir).is_dir())
+        .map(|(src, members)| {
+            let names: Vec<String> = members.iter().map(|m| m.name.clone()).collect();
+            let update = STATUS.with(|s| {
+                let all = s.borrow();
+                names.iter().find_map(|n| all.get(n)?.update.clone())
+            });
+            let from = git::head(&repo_folder(&members[0], &data_dir)).unwrap_or_default();
+            let (to, log) = update.unwrap_or_default();
+            crate::pack_ui::Known {
+                src,
+                names,
+                from,
+                to,
+                log,
+            }
+        })
+        .collect();
+    crate::pack_ui::open(rows);
+}
+
 /// `:pack-check`: fetch and list what's new; changes nothing.
 pub fn check_updates(name: Option<&str>) {
     fetch(name, After::Check);
@@ -1013,6 +1040,11 @@ fn fetch(name: Option<&str>, after: After) {
         .collect();
     if QUIET.with(|q| q.borrow().is_none()) {
         shell::show_message(Level::Info, format!("{verb} {}…", names.join(", ")));
+        let shown: Vec<(String, Vec<String>)> = repos
+            .iter()
+            .map(|(src, m)| (src.clone(), m.iter().map(|s| s.name.clone()).collect()))
+            .collect();
+        crate::pack_ui::begin(&shown, after == After::Update);
     }
     FETCHING.with(|f| {
         let (pending, moved) = f.get();
@@ -1022,7 +1054,9 @@ fn fetch(name: Option<&str>, after: After) {
         let dir = repo_folder(&members[0], &data_dir);
         let names: Vec<String> = members.iter().map(|m| m.name.clone()).collect();
         std::thread::spawn(move || {
+            let mut from = String::new();
             let result = git::head(&dir).and_then(|head| {
+                from.clone_from(&head);
                 let latest = git::fetch_latest(&dir)?;
                 let log = git::log(&dir, &head, &latest)?;
                 if after == After::Update && !log.is_empty() {
@@ -1034,7 +1068,14 @@ fn fetch(name: Option<&str>, after: After) {
                 Ok((latest, log)) => (latest, log.join("\n")),
                 Err(e) => (String::new(), format!("error: {e}")),
             };
-            let mut task = Fetched::new(src, names.join("\n"), after == After::Update, latest, log);
+            let mut task = Fetched::new(
+                src,
+                names.join("\n"),
+                after == After::Update,
+                from,
+                latest,
+                log,
+            );
             post_task(ThreadId::UI, Some(&mut task));
         });
     }
@@ -1047,6 +1088,8 @@ wrap_task! {
         names: String,
         // Moved to `latest` already.
         updated: bool,
+        // The commit it was on before.
+        from: String,
         // The newest commit; empty if fetching failed.
         latest: String,
         // The new commits, one per line, or "error: …".
@@ -1072,14 +1115,19 @@ wrap_task! {
                     tracing::warn!("background check of {label}: {}", self.log);
                 }
             } else if self.latest.is_empty() {
-                shell::show_message(Level::Error, format!("Plugin {label}: {}", self.log.trim_start_matches("error: ")));
-            } else if moved {
-                record(&self.src, &names, &self.latest);
-                shell::show_message(Level::Info, format!("Updated {label}: {} new commit(s)", log.len()));
-            } else if log.is_empty() {
-                shell::show_message(Level::Info, format!("{label}: up to date"));
+                let error = self.log.trim_start_matches("error: ");
+                crate::pack_ui::fetched(&self.src, &self.from, "", &[], false, Some(error));
+                shell::show_message(Level::Error, format!("Plugin {label}: {error}"));
             } else {
-                shell::show_message(Level::Info, format!("{label}: {} new commit(s); review them on :plugins", log.len()));
+                crate::pack_ui::fetched(&self.src, &self.from, &self.latest, &log, moved, None);
+                if moved {
+                    record(&self.src, &names, &self.latest);
+                    shell::show_message(Level::Info, format!("Updated {label}: {} new commit(s)", log.len()));
+                } else if log.is_empty() {
+                    shell::show_message(Level::Info, format!("{label}: up to date"));
+                } else {
+                    shell::show_message(Level::Info, format!("{label}: {} new commit(s)", log.len()));
+                }
             }
             // Every plugin from the repository shows the same update.
             STATUS.with(|s| {
@@ -1103,7 +1151,7 @@ wrap_task! {
                 {
                     shell::show_message(
                         Level::Info,
-                        format!("Plugin updates for {}; review them on :plugins", found.join(", ")),
+                        format!("Plugin updates for {}; review them with :pack", found.join(", ")),
                     );
                 }
                 if any {
@@ -1172,6 +1220,7 @@ fn apply_reviewed(name: &str) -> bool {
                     }
                 }
             });
+            crate::pack_ui::applied(&spec.src);
             shell::show_message(Level::Info, format!("Updated {}", names.join(", ")));
             true
         }

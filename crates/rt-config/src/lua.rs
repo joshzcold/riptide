@@ -1120,6 +1120,8 @@ pub struct FloatSpec {
     pub timeout: Option<u32>,
     /// The keys it takes while it's the newest float with keys.
     pub keys: Vec<String>,
+    /// The line to mark and keep in view; only riptide's own floats set it.
+    pub cursor: Option<usize>,
 }
 
 /// Highlight groups a float's text can use; the theme gives their colours.
@@ -1218,6 +1220,7 @@ impl FloatSpec {
             position,
             timeout: table.get("timeout")?,
             keys: keys_from_lua(what, table)?,
+            cursor: None,
         })
     }
 }

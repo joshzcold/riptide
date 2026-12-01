@@ -31,6 +31,7 @@ mod marks;
 mod media;
 mod navigate;
 mod notifications;
+mod pack_ui;
 mod page;
 mod pages;
 mod panel;

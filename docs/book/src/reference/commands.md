@@ -87,8 +87,9 @@ Type these after `:`, or bind them to keys. `:help` shows the same list in the b
 | `:history` |  | Show the browsing history: :history [-t] |
 | `:settings` |  | Open the settings page, to browse and change every setting |
 | `:plugins` |  | Show your plugins, their permissions and updates |
-| `:pack-check` |  | Check plugins from git for new commits, to review and update on :plugins: :pack-check [name] |
-| `:pack-update` |  | Update plugins from git to their newest commits, all or one: :pack-update [name] |
+| `:pack` |  | Open the plugin updates menu with what the last check found, without fetching |
+| `:pack-check` |  | Check plugins from git for new commits, in a menu to review and update them: :pack-check [name] |
+| `:pack-update` |  | Update plugins from git to their newest commits and list them in a menu, all or one: :pack-update [name] |
 | `:pack-add` |  | Add a plugin from git, kept in plugins.toml: :pack-add &lt;url&gt; [folder in the repository] |
 | `:pack-sync` |  | Remove plugins no longer in config.lua, update the rest and install what's missing |
 | `:pack-clean` |  | Remove the checkouts and lockfile entries of plugins no longer in config.lua |

@@ -67,22 +67,36 @@ Its permissions are still asked for at startup, so a key or command never stops 
 
 | Command | Plugins tab | Does |
 |---|---|---|
-| `:pack-check [name]` | **Check all**, **Check for updates** | fetches and lists each plugin's new commits; nothing changes yet |
+| `:pack-check [name]` | **Check all**, **Check for updates** | fetches and lists each plugin's new commits in the [updates menu](#the-updates-menu); nothing changes yet |
 | | **Update**, **Update all** | moves to the commits a check listed, the ones you read |
-| `:pack-update [name]` | | fetches and moves straight to the newest commits |
+| `:pack-update [name]` | | fetches and moves straight to the newest commits, and lists them in the updates menu |
 | `:pack-sync` | **Sync** | cleans, updates everything and installs what's missing |
 | `:pack-restore` | **Restore** | puts every plugin back on its commit in `rt-pack-lock.json` |
 | `:pack-clean` | **Clean** | deletes checkouts and lockfile entries of plugins no longer in `config.lua` |
 
 Every update is recorded in `rt-pack-lock.json` and reloads your config once; if a new version asks for more permissions, you're asked about those first.
 
-Every `plugins.check_interval` days (1 by default; 0 turns it off), riptide checks in the background a few seconds after it starts and says which plugins have updates, such as "Plugin updates for pass, passwords; review them on :plugins". It mentions each update once, so a plugin you leave as it is doesn't come up again until it has newer commits, and the check changes nothing.
+### The updates menu
+
+`:pack-check` and `:pack-update` open a menu over the page, and `:pack` opens it without fetching, with what the last check (yours or the daily one) found. It shows each repository's progress, then its new commits, newest first. Commits marked as breaking changes in the [Conventional Commits](https://www.conventionalcommits.org/) style (`feat!: …`, or `BREAKING CHANGE` in the message) are highlighted. To review before updating, run `:pack-check`, read the commits, then press `u` on a plugin or `U` for all of them. The menu stays open while your config reloads.
+
+| Key | Does |
+|---|---|
+| `j`, `k` (or the arrow keys) | moves between plugins |
+| `Enter` | hides or shows a plugin's commits |
+| `u` | updates the plugin under the cursor to the commits listed |
+| `U` | updates every plugin with new commits |
+| `C` | checks every plugin again |
+| `o` | opens the changes in a new tab (on GitHub, GitLab and Codeberg; otherwise the repository's page) |
+| `q`, `Escape` | closes the menu |
+
+Every `plugins.check_interval` days (1 by default; 0 turns it off), riptide checks in the background a few seconds after it starts and says which plugins have updates, such as "Plugin updates for pass, passwords; review them with :pack". It mentions each update once, so a plugin you leave as it is doesn't come up again until it has newer commits, and the check changes nothing.
 
 ## The plugins page
 
 `:plugins` opens the Plugins tab of `:settings`: each plugin with where it comes from, the commit it's on, whether it loaded (and the error if it didn't), the permissions you approved and the keys it bound (with each one's `desc`, and its mode if not normal), with the buttons above.
 
-To review before updating, press **Check all** (or `:pack-check`), read each plugin's new commits on the page, then press **Update** on one or **Update all**. **Check health** (or `:pack-health [name]`) lists on each plugin's card what could keep it from working: git missing for a plugin from git, a required option or secret not set, permissions you haven't approved, a load error, and the plugin's own checks. The status bar names the plugins with problems. **Revoke** forgets the permissions you approved, so the plugin asks again. **Remove** deletes a plugin's lockfile entry and its checkout, unless another plugin uses it; take it out of `config.lua` too, or it's installed again at the next start.
+To review here instead of in the [updates menu](#the-updates-menu), press **Check all**, read each plugin's new commits on the page, then press **Update** on one or **Update all**. **Check health** (or `:pack-health [name]`) lists on each plugin's card what could keep it from working: git missing for a plugin from git, a required option or secret not set, permissions you haven't approved, a load error, and the plugin's own checks. The status bar names the plugins with problems. **Revoke** forgets the permissions you approved, so the plugin asks again. **Remove** deletes a plugin's lockfile entry and its checkout, unless another plugin uses it; take it out of `config.lua` too, or it's installed again at the next start.
 
 ## Permissions
 
