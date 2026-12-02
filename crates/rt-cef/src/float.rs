@@ -35,6 +35,15 @@ struct Float {
     size: Option<(i32, i32)>,
     /// Bumped by each update, so an older timeout doesn't close it.
     generation: u32,
+    /// Riptide's own float: its keys and closing go to Rust, not Lua.
+    native: Option<Native>,
+}
+
+/// What a float riptide draws itself does with its keys and when it closes.
+#[derive(Clone, Copy)]
+pub struct Native {
+    pub on_key: fn(&str),
+    pub on_close: fn(),
 }
 
 thread_local! {
@@ -43,6 +52,15 @@ thread_local! {
 
 /// Show float `id`, or redraw it with `spec`.
 pub fn show(id: u32, source: String, spec: FloatSpec) {
+    show_float(id, source, spec, None);
+}
+
+/// Show or redraw riptide's own float `id`, which outlives config reloads.
+pub fn show_native(id: u32, spec: FloatSpec, native: Native) {
+    show_float(id, String::new(), spec, Some(native));
+}
+
+fn show_float(id: u32, source: String, spec: FloatSpec, native: Option<Native>) {
     prune();
     let keys: Vec<Key> = spec
         .keys
@@ -93,6 +111,7 @@ pub fn show(id: u32, source: String, spec: FloatSpec) {
             overlay,
             size: None,
             generation: 0,
+            native,
         })
     });
     arm_timeout(id, 0, timeout);
@@ -127,7 +146,9 @@ pub fn close(id: u32, by_lua: bool) {
     if let Some(overlay) = float.overlay.as_ref().filter(|o| o.is_valid() != 0) {
         overlay.destroy();
     }
-    if !by_lua {
+    if let Some(native) = float.native {
+        (native.on_close)();
+    } else if !by_lua {
         crate::lua::carry_out_for(
             origin(&float.source),
             lua::float_closed(id, &crate::lua::current_context()),
@@ -154,6 +175,8 @@ pub fn test_state() -> serde_json::Value {
                     "title": f.spec.title,
                     "text": text.join("\n"),
                     "placed": f.size.is_some(),
+                    "native": f.native.is_some(),
+                    "cursor": f.spec.cursor,
                 })
             })
             .collect()
@@ -192,7 +215,13 @@ pub fn close_window(window: u32) {
 
 /// The config was loaded again: its floats' functions are gone.
 pub fn close_all() {
-    let ids: Vec<u32> = FLOATS.with(|f| f.borrow().iter().map(|f| f.id).collect());
+    let ids: Vec<u32> = FLOATS.with(|f| {
+        f.borrow()
+            .iter()
+            .filter(|f| f.native.is_none())
+            .map(|f| f.id)
+            .collect()
+    });
     for id in ids {
         close(id, true);
     }
@@ -239,6 +268,7 @@ fn render(id: u32) {
         "lines": spec.lines,
         "width": spec.width,
         "keys": !spec.keys.is_empty(),
+        "cursor": spec.cursor,
     });
     shell::exec_js(&frame, &format!("rtFloat({state})"));
 }
@@ -344,22 +374,27 @@ pub fn forward_key(key: &Key) -> bool {
             .rev()
             .find(|f| f.window == window && !f.keys.is_empty())?;
         if key.code == rt_core::key::KeyCode::Escape && key.mods.is_empty() {
-            return Some((float.id, float.source.clone(), None));
+            return Some((float.id, float.source.clone(), None, None));
         }
         let at = float.keys.iter().position(|k| k == key)?;
         Some((
             float.id,
             float.source.clone(),
             Some(float.spec.keys[at].clone()),
+            float.native,
         ))
     });
     match target {
         None => false,
-        Some((id, _, None)) => {
+        Some((id, _, None, _)) => {
             close(id, false);
             true
         }
-        Some((id, source, Some(name))) => {
+        Some((_, _, Some(name), Some(native))) => {
+            (native.on_key)(&name);
+            true
+        }
+        Some((id, source, Some(name), None)) => {
             let context = crate::lua::current_context();
             crate::lua::carry_out_for(origin(&source), lua::float_key(id, &name, &context));
             true

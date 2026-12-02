@@ -815,7 +815,7 @@ fn plugins_are_checked_for_updates_in_the_background() {
         .file("data/pack-last-check", "1")
         .start("page.html");
     b.wait_until("the background check found the update", |s| {
-        s.message() == Some("Plugin updates for versioned; review them on :plugins")
+        s.message() == Some("Plugin updates for versioned; review them with :pack")
     });
     // Nothing moved; the check time was recorded.
     b.run("which-version");
@@ -844,8 +844,78 @@ fn plugins_are_checked_for_updates_in_the_background() {
     let s = b.state();
     assert_ne!(
         s.message(),
-        Some("Plugin updates for versioned; review them on :plugins")
+        Some("Plugin updates for versioned; review them with :pack")
     );
+    std::fs::remove_dir_all(&repo).unwrap();
+}
+
+#[test]
+#[ignore = "starts a browser; run with ./task e2e"]
+fn pack_check_opens_a_menu_to_review_and_update() {
+    let repo = std::env::temp_dir().join(format!("rt-e2e-plugin-menu-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&repo);
+    let (first, second) = versioned_repo(&repo);
+    let src = repo.display().to_string();
+    let b = Browser::launch()
+        .lua(&format!(
+            "rt.pack.add({{ src = {src:?}, name = 'versioned', opts = {{}} }})"
+        ))
+        .file(
+            "config/rt-pack-lock.json",
+            &format!(
+                "{{\"plugins\": {{\"versioned\": {{\"src\": {src:?}, \"commit\": \"{first}\"}}}}}}"
+            ),
+        )
+        .start("page.html");
+    b.wait_until("installed", |s| {
+        s.message()
+            .is_some_and(|m| m.contains("Installed plugin versioned"))
+    });
+    let menu = |s: &rt_e2e::State| -> Option<String> {
+        let float = s.floats.iter().find(|f| f["native"] == true)?;
+        (float["placed"] == true).then(|| float["text"].as_str().unwrap_or("").to_string())
+    };
+
+    // :pack fetches nothing, so it knows of no update yet.
+    b.run("pack");
+    b.wait_until("the menu lists the plugin", |s| {
+        menu(s).is_some_and(|t| t.contains("Installed (1)"))
+    });
+    b.keys("q");
+    b.wait_until("q closed the menu", |s| s.floats.is_empty());
+
+    // The menu lists the new commit; nothing moves until u.
+    b.run("pack-check");
+    let s = b.wait_until("the menu shows the update", |s| {
+        menu(s).is_some_and(|t| t.contains("Updates (1)") && t.contains("v2"))
+    });
+    assert!(menu(&s).unwrap().contains("versioned  1 new commit"));
+    // :pack shows what that check found.
+    b.keys("q");
+    b.wait_until("q closed the menu", |s| s.floats.is_empty());
+    b.run("pack");
+    b.wait_until("the menu still shows the update", |s| {
+        menu(s).is_some_and(|t| t.contains("Updates (1)") && t.contains("v2"))
+    });
+    b.keys("u");
+    b.wait_until("the menu shows it updated", |s| {
+        menu(s).is_some_and(|t| t.contains("Updated (1)"))
+    });
+    let lock = std::fs::read_to_string(b.config_dir().join("rt-pack-lock.json")).unwrap();
+    assert!(lock.contains(&second), "{lock}");
+    // The config reloaded, and the menu stayed open through it.
+    b.keys("q");
+    b.wait_until("q closed the menu", |s| s.floats.is_empty());
+    b.run("which-version");
+    b.wait_until("the new version runs", |s| s.message() == Some("v2"));
+
+    // Checking again: up to date.
+    b.run("pack-check");
+    b.wait_until("the menu says up to date", |s| {
+        menu(s).is_some_and(|t| t.contains("Up to date (1)"))
+    });
+    b.keys("<Escape>");
+    b.wait_until("Escape closed the menu", |s| s.floats.is_empty());
     std::fs::remove_dir_all(&repo).unwrap();
 }
 

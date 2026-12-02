@@ -49,6 +49,7 @@
   .hl-warning { color: var(--warning); font-weight: bold; }
   .hl-error { color: var(--error); font-weight: bold; }
   .hl-key { background: var(--key-bg); color: var(--accent); padding: 0 .35rem; border-radius: 3px; }
+  .line.cursor { background: var(--key-bg); }
   #hint { color: var(--muted); font-size: .85em; margin-top: .2rem; }
 </style>
 </head>
@@ -111,6 +112,11 @@
     // A plugin's float says whose it is, so it can't pass for riptide's own.
     $("source").textContent = state.source ? `plugin ${state.source}` : "";
     $("lines").replaceChildren(...state.lines.map(line));
+    const cursor = state.cursor == null ? null : $("lines").children[state.cursor];
+    if (cursor) {
+      cursor.classList.add("cursor");
+      cursor.scrollIntoView({ block: "nearest" });
+    }
     $("hint").textContent = state.keys ? "Esc closes" : "";
     measure();
   };

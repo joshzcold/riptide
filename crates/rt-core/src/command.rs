@@ -624,6 +624,8 @@ pub enum Command {
     PackUpdate {
         name: Option<String>,
     },
+    /// Open the plugin updates menu with what the last check found.
+    Pack,
     /// Delete checkouts and lockfile entries no plugin in config.lua uses.
     PackClean,
     /// Add a plugin from git to plugins.toml, then install and load it.
@@ -1050,12 +1052,16 @@ pub const COMMANDS: &[CommandSpec] = &[
         "Show your plugins, their permissions and updates",
     ),
     spec(
+        "pack",
+        "Open the plugin updates menu with what the last check found, without fetching",
+    ),
+    spec(
         "pack-check",
-        "Check plugins from git for new commits, to review and update on :plugins: :pack-check [name]",
+        "Check plugins from git for new commits, in a menu to review and update them: :pack-check [name]",
     ),
     spec(
         "pack-update",
-        "Update plugins from git to their newest commits, all or one: :pack-update [name]",
+        "Update plugins from git to their newest commits and list them in a menu, all or one: :pack-update [name]",
     ),
     spec(
         "pack-add",
@@ -2093,6 +2099,7 @@ pub fn parse(input: &str) -> Result<Command, CommandError> {
                 subdir: args.optional().map(String::from),
             }
         }
+        "pack" => Command::Pack,
         "pack-clean" => Command::PackClean,
         "pack-restore" => Command::PackRestore,
         "pack-health" => Command::PackHealth {
