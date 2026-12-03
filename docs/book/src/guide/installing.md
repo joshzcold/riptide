@@ -52,6 +52,8 @@ sudo zypper refresh && sudo zypper install riptide
 
 The packages install the same files as the `.deb` and `.rpm` downloads. On ARM Debian and Ubuntu, use the `_arm64.deb` download instead.
 
+Restart riptide after an upgrade. Until you do, new tabs and their images or video can fail to load, because the running browser can't use the new version's files. When riptide notices it has been replaced on disk, the status bar tells you to restart it, and repeats that every hour.
+
 ## Windows (experimental)
 
 The Windows build starts, and CI checks that it opens a window and quits, but it hasn't been used by hand yet. Each release and nightly has two x86_64 downloads:
