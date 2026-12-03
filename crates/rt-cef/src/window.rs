@@ -578,6 +578,8 @@ wrap_window_delegate! {
                     crate::crash::mention_last_report();
                     crate::extensions::after_startup();
                     crate::adblock::after_startup();
+                    #[cfg(unix)]
+                    crate::upgrade::after_startup();
                 }
             }
             let private = shell::with(|s| s.private).unwrap_or(false).to_string();

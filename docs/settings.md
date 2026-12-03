@@ -93,7 +93,7 @@ Set these in `config.toml` (`hints.chars = "asdf"`), `config.lua` (`c.hints.char
 | `content.headers.accept_language` | string | `` | Languages sites are asked for, e.g. en-US,en;q=0.9 (also navigator.languages); empty for the system's |
 | `content.headers.custom` | table<string, string> | `{}` | Extra headers sent with every request: name → value |
 | `content.headers.do_not_track` | boolean | `true` | Send DNT: 1 with every request, asking sites not to track you |
-| `content.headers.referer` | always \| never \| same-domain | `same-domain` | When to send the Referer header: always, never, or only within the same domain and its subdomains |
+| `content.headers.referer` | always \| never \| same-domain | `same-domain` | When to send the Referer header: always, never, or only between hosts of the same site (mail.google.com and chat.google.com) |
 | `content.headers.user_agent` | string | `` | User agent sent to sites and shown to their scripts; empty for Chromium's own. Can be set per site |
 | `content.images` | boolean | `true` | Load images; can be set per site |
 | `content.javascript.can_close_tabs` | boolean | `true` | Let a page close its own tab with window.close(), as login popups do |

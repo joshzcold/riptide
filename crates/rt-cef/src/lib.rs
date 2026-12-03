@@ -60,6 +60,8 @@ mod tabs;
 mod test_control;
 mod tls;
 mod ui;
+#[cfg(unix)]
+mod upgrade;
 mod userstyle;
 mod view;
 mod window;

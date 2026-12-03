@@ -302,17 +302,36 @@ pub fn is_external_scheme(url: &str) -> bool {
 }
 
 /// `content.headers.referer`: whether a request to `url` may carry
-/// `referrer`. `always`, `never`, or `same-domain`: the same host, or one a
-/// subdomain of the other.
+/// `referrer`. `always`, `never`, or `same-domain`: hosts of the same site,
+/// such as `mail.google.com` and `chat.google.com`.
 pub fn keep_referrer(policy: &str, referrer: &str, url: &str) -> bool {
     match policy {
         "always" => true,
         "never" => false,
         _ => {
             let (a, b) = (host(referrer).to_lowercase(), host(url).to_lowercase());
-            !a.is_empty()
-                && (a == b || a.ends_with(&format!(".{b}")) || b.ends_with(&format!(".{a}")))
+            !a.is_empty() && same_site(&a, &b)
         }
+    }
+}
+
+/// Whether hosts `a` and `b` are the same site (`www.example.com` and
+/// `ads.example.com`), as Chromium groups frames into processes.
+pub fn same_site(a: &str, b: &str) -> bool {
+    if a == b {
+        return true;
+    }
+    let ip = |h: &str| {
+        h.trim_matches(['[', ']'])
+            .parse::<std::net::IpAddr>()
+            .is_ok()
+    };
+    if ip(a) || ip(b) {
+        return false;
+    }
+    match (psl::domain_str(a), psl::domain_str(b)) {
+        (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
+        _ => false,
     }
 }
 
@@ -495,6 +514,18 @@ mod tests {
     }
 
     #[test]
+    fn same_site_follows_the_public_suffix_list() {
+        assert!(same_site("www.example.com", "ads.example.com"));
+        assert!(same_site("example.com", "a.b.example.com"));
+        assert!(!same_site("example.com", "badexample.com"));
+        assert!(same_site("a.example.co.uk", "b.example.co.uk"));
+        assert!(!same_site("one.co.uk", "two.co.uk"));
+        assert!(!same_site("127.0.0.1", "localhost"));
+        assert!(same_site("127.0.0.1", "127.0.0.1"));
+        assert!(!same_site("10.0.0.1", "10.0.0.2"));
+    }
+
+    #[test]
     fn referrers_by_policy() {
         let page = "https://news.example.com/story";
         assert!(keep_referrer(
@@ -517,6 +548,11 @@ mod tests {
             "same-domain",
             page,
             "https://badexample.com/"
+        ));
+        assert!(keep_referrer(
+            "same-domain",
+            "https://mail.google.com/mail/u/0/",
+            "https://chat.google.com/u/0/api/a"
         ));
         assert!(keep_referrer("always", page, "https://tracker.test/"));
         assert!(!keep_referrer("never", page, "https://news.example.com/"));
