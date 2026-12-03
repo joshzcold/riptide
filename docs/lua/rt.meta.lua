@@ -784,7 +784,7 @@ function rt.json.encode(value) end
 ---@field accept_language string Languages sites are asked for, e.g. en-US,en;q=0.9 (also navigator.languages); empty for the system's
 ---@field custom table<string, string> Extra headers sent with every request: name → value
 ---@field do_not_track boolean Send DNT: 1 with every request, asking sites not to track you
----@field referer "always"|"never"|"same-domain" When to send the Referer header: always, never, or only within the same domain and its subdomains
+---@field referer "always"|"never"|"same-domain" When to send the Referer header: always, never, or only between hosts of the same site (mail.google.com and chat.google.com)
 ---@field user_agent string User agent sent to sites and shown to their scripts; empty for Chromium's own. Can be set per site
 
 ---@class rt.c.content.javascript

@@ -1174,7 +1174,7 @@ pub static SETTINGS: &[SettingDef] = &[
         "content.headers.referer",
         Kind::Enum(&["always", "never", "same-domain"]),
         s("same-domain"),
-        "When to send the Referer header: always, never, or only within the same domain and its subdomains"
+        "When to send the Referer header: always, never, or only between hosts of the same site (mail.google.com and chat.google.com)"
     ),
     def!(
         "content.headers.user_agent",

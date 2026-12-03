@@ -315,7 +315,7 @@ fn same_process_frame(browser: &Browser, url: &str) {
         .unwrap_or_default();
     // Frames from other sites get theirs in their own process (`frame_attached`).
     let page_host = rt_core::url::host(&page);
-    if host.is_empty() || host == page_host || !rt_adblock::same_site(host, page_host) {
+    if host.is_empty() || host == page_host || !rt_core::url::same_site(host, page_host) {
         return;
     }
     let script = blocker_for(&page)

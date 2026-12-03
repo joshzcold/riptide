@@ -1798,7 +1798,6 @@ name = "rt-adblock"
 version = "0.26.0"
 dependencies = [
  "adblock",
- "psl",
  "serde_json",
  "tracing",
 ]
@@ -1846,6 +1845,7 @@ dependencies = [
 name = "rt-core"
 version = "0.26.0"
 dependencies = [
+ "psl",
  "serde",
  "serde_json",
  "sha2",
