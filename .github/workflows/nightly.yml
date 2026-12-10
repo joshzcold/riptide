@@ -51,6 +51,8 @@ jobs:
   publish:
     name: publish
     needs: [prepare, build]
+    # Linux must pass; a macOS or Windows build that failed or found no runner is left out.
+    if: ${{ !cancelled() && needs.build.outputs.linux == 'ok' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write

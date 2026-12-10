@@ -13,6 +13,10 @@ on:
         description: Version in the file names, e.g. 0.2.0 or nightly-20261005-abc1234
         type: string
         required: true
+    outputs:
+      linux:
+        description: "`ok` once every Linux job passed; macOS and Windows may still have failed or never run"
+        value: ${{ jobs.linux-passed.outputs.ok }}
 
 permissions:
   contents: read
@@ -169,8 +173,20 @@ jobs:
           useradd -m tester
           runuser -u tester -- env CI=1 EXPECT_SANDBOX=1 BIN=/usr/bin/riptide scripts/smoke-test.sh
 
-  # A failure here doesn't stop a release, since the free macOS runners are
-  # sometimes unavailable; the artifact is simply left out.
+  # Publishing waits for this, not the whole build: macOS and Windows are
+  # optional, and a job no runner picked up ends cancelled, not failed.
+  linux-passed:
+    name: linux passed
+    needs: [linux, linux-smoke, linux-install]
+    runs-on: ubuntu-24.04
+    outputs:
+      ok: ${{ steps.ok.outputs.ok }}
+    steps:
+      - id: ok
+        run: echo "ok=ok" >> "$GITHUB_OUTPUT"
+
+  # A failure here, or no runner, doesn't stop a release, since the free macOS
+  # runners are sometimes unavailable; the artifact is simply left out.
   other:
     name: ${{ matrix.os }} (package)
     continue-on-error: true
