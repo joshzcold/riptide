@@ -85,7 +85,12 @@ impl SettingDef {
                     .to_string(),
             ),
             Kind::Enum(options) => {
-                let s = json.as_str().ok_or_else(|| expected("a string"))?;
+                // `true` and `false` choices can be written as TOML or Lua booleans.
+                let b = json.as_bool().map(|b| b.to_string());
+                let s = b
+                    .as_deref()
+                    .or(json.as_str())
+                    .ok_or_else(|| expected("a string"))?;
                 if !options.contains(&s) {
                     return Err(format!(
                         "{}: {s:?} is not one of {}",
@@ -1196,9 +1201,9 @@ pub static SETTINGS: &[SettingDef] = &[
     ),
     def!(
         "content.javascript.can_open_tabs_automatically",
-        Kind::Bool,
-        Value::Bool(false),
-        "Let pages open tabs and windows without a click (popups); can be set per site"
+        Kind::Enum(ASK),
+        s("ask"),
+        "Let pages open tabs and windows without a click (popups): ask, true or false; can be set per site"
     ),
     def!(
         "content.javascript.clipboard",
@@ -2578,6 +2583,21 @@ mod tests {
         ] {
             assert!(!matches(url), "{url}");
         }
+    }
+
+    #[test]
+    fn ask_settings_take_booleans_as_their_true_and_false_choices() {
+        let def = find("content.javascript.can_open_tabs_automatically").unwrap();
+        assert_eq!(
+            def.from_json(&Json::Bool(true)),
+            Ok(Value::Str("true".into()))
+        );
+        assert_eq!(
+            def.from_json(&Json::from("ask")),
+            Ok(Value::Str("ask".into()))
+        );
+        let positions = find("tabs.position").unwrap();
+        assert!(positions.from_json(&Json::Bool(true)).is_err());
     }
 
     #[test]

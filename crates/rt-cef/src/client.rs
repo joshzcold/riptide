@@ -1015,13 +1015,13 @@ wrap_life_span_handler! {
     impl LifeSpanHandler {
         fn on_before_popup(
             &self,
-            _browser: Option<&mut Browser>,
-            _frame: Option<&mut Frame>,
+            browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
             _popup_id: ::std::os::raw::c_int,
-            _target_url: Option<&CefString>,
+            target_url: Option<&CefString>,
             _target_frame_name: Option<&CefString>,
             target_disposition: WindowOpenDisposition,
-            _user_gesture: ::std::os::raw::c_int,
+            user_gesture: ::std::os::raw::c_int,
             _popup_features: Option<&PopupFeatures>,
             _window_info: Option<&mut WindowInfo>,
             _client: Option<&mut Option<Client>>,
@@ -1031,6 +1031,21 @@ wrap_life_span_handler! {
         ) -> ::std::os::raw::c_int {
             if self.role != Role::Tab {
                 return 1;
+            }
+            let unasked = user_gesture == 0
+                && matches!(
+                    target_disposition,
+                    WindowOpenDisposition::NEW_POPUP
+                        | WindowOpenDisposition::NEW_WINDOW
+                        | WindowOpenDisposition::NEW_FOREGROUND_TAB
+                        | WindowOpenDisposition::NEW_BACKGROUND_TAB
+                );
+            if unasked && let (Some(browser), Some(frame)) = (browser, frame) {
+                let opener = CefString::from(&frame.url()).to_string();
+                let target = target_url.map(CefString::to_string).unwrap_or_default();
+                if crate::popup_blocker::intercept(browser.identifier(), &opener, &target) {
+                    return 1;
+                }
             }
             // CEF now creates the popup view; `on_popup_browser_view_created` adopts it as a tab.
             let background = target_disposition == WindowOpenDisposition::NEW_BACKGROUND_TAB;

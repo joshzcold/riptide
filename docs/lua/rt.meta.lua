@@ -789,7 +789,7 @@ function rt.json.encode(value) end
 
 ---@class rt.c.content.javascript
 ---@field can_close_tabs boolean Let a page close its own tab with window.close(), as login popups do
----@field can_open_tabs_automatically boolean Let pages open tabs and windows without a click (popups); can be set per site
+---@field can_open_tabs_automatically "ask"|"true"|"false" Let pages open tabs and windows without a click (popups): ask, true or false; can be set per site
 ---@field clipboard "none"|"access"|"access-paste" What pages may do with the clipboard: nothing, copy with a click (access), or also read it (access-paste); can be set per site
 ---@field enabled boolean Run JavaScript on pages; can be set per site
 ---@field log_message rt.c.content.javascript.log_message

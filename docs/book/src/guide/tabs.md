@@ -32,6 +32,23 @@ tabs.title.alignment = "center"
 
 Links that open new windows (`target=_blank`, `window.open`) open as tabs next to the current one, keeping `window.opener`. Closing the last tab is ignored.
 
+When a page opens a popup without a click, riptide stops it and asks whether to open it:
+
+| Key | |
+|---|---|
+| `y` | Open it this time |
+| `n` | Not this time |
+| `A` | Open it, and always allow this site's popups |
+| `N` | Never allow this site's popups, without asking |
+
+A popup opened this way is a new tab with the popup's address, without a link back to the page that opened it (`window.opener`). `A` and `N` save `content.javascript.can_open_tabs_automatically` for the site; to set it yourself:
+
+```sh
+:set -u https://kvm.example.com content.javascript.can_open_tabs_automatically true
+```
+
+`false` blocks popups without asking, and `true` lets them all open.
+
 After you close the current tab, `tabs.select_on_remove` picks the next one to show: `next` (default), `prev`, or `last-used`. `J`/`K` wrap around from the last tab to the first unless `tabs.wrap = false`. `u` can reopen the last `tabs.undo_stack_size` closed tabs (100 by default).
 
 `:tab-focus last` goes back to the tab you were on before. To go further back, `:tab-focus stack-prev` steps back through the tabs you focused, and `:tab-focus stack-next` steps forward again, like back and forward in a page's history. Switching to a tab any other way starts a new path. `tabs.focus_stack_size` sets how many tabs it remembers (10 by default; -1 for no limit). Neither has a default key, so bind them, for example:

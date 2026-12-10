@@ -31,6 +31,10 @@ const SITE_SETTINGS: &[(&str, ContentSettingTypes)] = &[
 ];
 
 fn chromium_value(name: &str, value: &Value) -> ContentSettingValues {
+    // Chromium lets popups through for riptide to ask about (popup_blocker.rs).
+    if name == "content.javascript.can_open_tabs_automatically" && value.to_string() == "ask" {
+        return ContentSettingValues::ALLOW;
+    }
     let on = match value {
         Value::Bool(b) => *b,
         Value::Str(s) => match s.as_str() {

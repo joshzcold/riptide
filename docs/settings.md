@@ -97,7 +97,7 @@ Set these in `config.toml` (`hints.chars = "asdf"`), `config.lua` (`c.hints.char
 | `content.headers.user_agent` | string | `` | User agent sent to sites and shown to their scripts; empty for Chromium's own. Can be set per site |
 | `content.images` | boolean | `true` | Load images; can be set per site |
 | `content.javascript.can_close_tabs` | boolean | `true` | Let a page close its own tab with window.close(), as login popups do |
-| `content.javascript.can_open_tabs_automatically` | boolean | `false` | Let pages open tabs and windows without a click (popups); can be set per site |
+| `content.javascript.can_open_tabs_automatically` | ask \| true \| false | `ask` | Let pages open tabs and windows without a click (popups): ask, true or false; can be set per site |
 | `content.javascript.clipboard` | none \| access \| access-paste | `access` | What pages may do with the clipboard: nothing, copy with a click (access), or also read it (access-paste); can be set per site |
 | `content.javascript.enabled` | boolean | `true` | Run JavaScript on pages; can be set per site |
 | `content.javascript.log_message.levels` | string[] | `[]` | Console messages from pages shown in the status bar and :messages, by level: debug, info, warning, error (can be set per site) |

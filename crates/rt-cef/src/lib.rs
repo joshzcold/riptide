@@ -39,6 +39,7 @@ mod panes;
 mod permissions;
 mod plugins;
 mod popup;
+mod popup_blocker;
 mod privacy;
 mod prompts;
 mod recover;

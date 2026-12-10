@@ -107,7 +107,7 @@ content.webrtc_ip_handling_policy = "disable-non-proxied-udp"
 | `content.javascript.can_close_tabs` | `false` stops pages closing their own tab with `window.close()` (login popups do this) |
 | `content.javascript.log_message.levels` | Page console messages to show in the status bar and `:messages`, e.g. `["error", "warning"]`; per site too |
 | `content.mute` | `true` mutes pages; `:tab-mute` mutes one tab instead |
-| `content.javascript.can_open_tabs_automatically` | `true` lets pages open tabs without a click (popups) |
+| `content.javascript.can_open_tabs_automatically` | Popups, tabs pages open without a click: `ask` (default), `true` or `false`. See [New tabs and popups](tabs.md#new-tabs-and-popups) |
 | `content.javascript.clipboard` | `none`, `access` (copy after a click, the default) or `access-paste` (read it too) |
 
 `content.images`, `content.mute`, popups, the clipboard, JavaScript, console messages and the user agent can also be set per site:

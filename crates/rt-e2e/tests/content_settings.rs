@@ -20,12 +20,52 @@ fn content_settings_block_images_per_site() {
 #[test]
 #[ignore = "starts a browser; run with ./task e2e"]
 fn content_settings_popups_need_can_open_tabs_automatically() {
-    let b = Browser::start("popup.html");
+    let b = Browser::launch()
+        .toml("content.javascript.can_open_tabs_automatically = false\n")
+        .start("popup.html");
     b.wait_until("the popup is blocked", |s| s.tab().title == "popup=blocked");
     assert_eq!(b.state().tabs().len(), 1);
+    assert_eq!(b.state().mode, "normal", "it asked");
     b.run("set content.javascript.can_open_tabs_automatically true");
     b.run("reload");
     b.wait_until("the popup opens", |s| s.tabs().len() == 2);
+}
+
+/// Wait for popup.html's popup to be refused and asked about.
+fn popup_asked(b: &Browser) {
+    b.wait_until("the popup is held", |s| s.tab().title == "popup=blocked");
+    let s = b.wait_mode("yesno");
+    assert!(
+        s.prompt
+            .as_ref()
+            .is_some_and(|p| p.to_string().contains("page.html")),
+        "{:?}",
+        s.prompt
+    );
+}
+
+#[test]
+#[ignore = "starts a browser; run with ./task e2e"]
+fn content_settings_popups_ask_and_yes_opens_one() {
+    let b = Browser::start("popup.html");
+    popup_asked(&b);
+    assert_eq!(b.state().tabs().len(), 1);
+    b.keys("y");
+    b.wait_until("the popup opens", |s| s.tabs().len() == 2);
+}
+
+#[test]
+#[ignore = "starts a browser; run with ./task e2e"]
+fn content_settings_popups_always_is_saved_for_the_site() {
+    let b = Browser::start("popup.html");
+    popup_asked(&b);
+    b.keys("A");
+    b.wait_until("the popup opens", |s| s.tabs().len() == 2);
+    let text = b.wait_file(&b.config_dir().join("autoconfig.toml"));
+    assert!(
+        text.contains("\"content.javascript.can_open_tabs_automatically\" = \"true\""),
+        "{text}"
+    );
 }
 
 #[test]
