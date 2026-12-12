@@ -25,16 +25,16 @@ let
 
   # The CEF build for the pinned cef crate (154.4.0+154.0.33 is CEF 154.0.33).
   # The weekly cef-update workflow updates these with Cargo.lock.
-  cefVersion = "156.0.31";
-  cefGitRevision = "e603d97";
-  cefChromiumVersion = "156.0.8078.100";
-  cefSha1 = "0adb813face4ca098f17210fe471b172c2bc1950";
+  cefVersion = "158.0.7";
+  cefGitRevision = "8900448";
+  cefChromiumVersion = "158.0.8127.108";
+  cefSha1 = "8254a68ce46a6eff19c76ad964dcab5f5d50b02d";
   cef =
     (cef-binary.override {
       version = cefVersion;
       gitRevision = cefGitRevision;
       chromiumVersion = cefChromiumVersion;
-      srcHashes.x86_64-linux = "sha256-psNFLEfzRPnxJccd/J2JZRSbrHyN8eI//YBEKijOG2I=";
+      srcHashes.x86_64-linux = "sha256-wwANHEBdCD7MhgeQihwhGh6gacIIoSneMtH99GI4EIU=";
     }).overrideAttrs
       (old: {
         # CEF 154 no longer ships libEGL.so and libGLESv2.so, which nixpkgs'
