@@ -327,6 +327,19 @@ run "only"
 run "tab-close"
 for _ in $(seq $((TIMEOUT * 10))); do [[ $(page_title) == second ]] && break; sleep 0.1; done
 
+step "a click on the completion list leaves keys working"
+for _ in 1 2 3; do
+    xdotool key shift+semicolon
+    wait_mode command 2 && break
+done
+# History completions fill the docked overlay just above the status bar.
+xdotool type --delay 5 "open "
+nap 1
+xdotool mousemove --window "$window" 640 770 click 1
+nap 0.5
+xdotool key Escape
+wait_mode normal && pass || fail "mode stayed '$(mode)'"
+
 step ":wq with several tabs saves and exits cleanly"
 run "set auto_save.session true"
 run "wq"

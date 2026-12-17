@@ -1114,6 +1114,34 @@ fn focus_for_prompt(prompting: bool) {
     }
 }
 
+/// The view keys go to: the status bar during a prompt (see
+/// `focus_for_prompt`), otherwise the current tab.
+pub fn key_view() -> Option<BrowserView> {
+    with(|s| {
+        if matches!(s.engine.mode(), Mode::Prompt | Mode::YesNo) {
+            s.statusbar.clone()
+        } else {
+            s.tabs.current().map(|t| t.view.clone())
+        }
+    })
+    .flatten()
+}
+
+/// A click on the overlay or a float takes the keyboard from the tab, though
+/// neither can take keys. Views still counts the tab as focused and ignores a
+/// request to focus it again, so focus passes through the page area first.
+pub fn take_keys_back() {
+    if let Some(content) = with(|s| s.content.clone()).flatten() {
+        let view = View::from(&content);
+        view.set_focusable(1);
+        view.request_focus();
+        view.set_focusable(0);
+    }
+    if let Some(view) = key_view() {
+        crate::panes::focus_view(&view);
+    }
+}
+
 /// `confirm_quit`: true if quitting may go ahead now. Otherwise asks, and
 /// calls `quit` if the answer is yes.
 pub fn confirm_quit(quit: impl FnOnce() + 'static) -> bool {

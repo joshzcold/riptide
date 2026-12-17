@@ -142,6 +142,8 @@
 <script>
   // Ctrl+scroll would zoom this page, and riptide sizes it for 100%.
   addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false, capture: true });
+  // A click here takes the keyboard from the tab, and this page can't keep it.
+  addEventListener("mousedown", () => rt.send("press", "{}"), { capture: true });
   function div(className, text) {
     const el = document.createElement("div");
     el.className = className;

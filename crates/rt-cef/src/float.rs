@@ -318,21 +318,7 @@ pub fn reposition() {
     if !shown {
         return;
     }
-    // During a prompt the keys belong to the status bar (see
-    // `shell::focus_for_prompt`), so it gets them back rather than the tab.
-    let back = shell::with(|s| {
-        let prompting = matches!(
-            s.engine.mode(),
-            rt_core::Mode::Prompt | rt_core::Mode::YesNo
-        );
-        if prompting {
-            s.statusbar.clone()
-        } else {
-            s.tabs.current().map(|t| t.view.clone())
-        }
-    })
-    .flatten();
-    if let Some(view) = back {
+    if let Some(view) = shell::key_view() {
         crate::panes::focus_view(&view);
     }
 }
