@@ -18,6 +18,8 @@ pub enum UiMessage {
     BarClick,
     /// A prompt's button: press its key. Only keys the prompt offers count.
     PromptKey { key: String },
+    /// A mouse press on the overlay or a float, which can't keep the keyboard.
+    OverlayPress,
     /// The tab bar's or status bar's natural height for its font and padding.
     BarHeight { bar: Bar, height: u32 },
     /// A click on a line of an `rt.ui.panel`.
@@ -824,6 +826,10 @@ pub fn parse(url: &str, name: &str, json: &str) -> Result<UiMessage, String> {
             let PanelClick { id, line } = payload(name, json)?;
             Ok(UiMessage::PanelClick { id, line })
         }
+        ("completion.html" | "float.html", "press") => {
+            let Nothing {} = payload(name, json)?;
+            Ok(UiMessage::OverlayPress)
+        }
         ("completion.html", "prompt-key") => {
             let PromptKey { key } = payload(name, json)?;
             if key.is_empty() || key.len() > 20 {
@@ -1008,6 +1014,12 @@ mod tests {
             Ok(UiMessage::PromptKey { key: "y".into() })
         );
         assert!(parse(tabbar, "prompt-key", r#"{"key": "y"}"#).is_err());
+        assert_eq!(parse(overlay, "press", "{}"), Ok(UiMessage::OverlayPress));
+        assert_eq!(
+            parse("riptide://ui/float.html", "press", "{}"),
+            Ok(UiMessage::OverlayPress)
+        );
+        assert!(parse(tabbar, "press", "{}").is_err());
         assert_eq!(
             parse(tabbar, "size", r#"{"height": 24}"#),
             Ok(UiMessage::BarHeight {
